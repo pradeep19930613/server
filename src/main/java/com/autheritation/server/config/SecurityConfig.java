@@ -1,0 +1,139 @@
+//package com.autheritation.server.config;
+//
+//import com.nimbusds.jose.jwk.JWKSet;
+//import com.nimbusds.jose.jwk.RSAKey;
+//import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+//import com.nimbusds.jose.jwk.source.JWKSource;
+//import com.nimbusds.jose.proc.SecurityContext;
+//import org.springframework.context.annotation.Bean;
+//import org.springframework.context.annotation.Configuration;
+//import org.springframework.jdbc.core.JdbcOperations;
+//import org.springframework.jdbc.core.JdbcTemplate;
+//import org.springframework.security.config.Customizer;
+//import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+//import org.springframework.security.core.userdetails.User;
+//import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+//import org.springframework.security.crypto.password.PasswordEncoder;
+//import org.springframework.security.oauth2.jwt.JwtDecoder;
+//import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
+//import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationService;
+//import org.springframework.security.oauth2.server.authorization.client.JdbcRegisteredClientRepository;
+//import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
+//import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
+//import org.springframework.security.provisioning.JdbcUserDetailsManager;
+//import org.springframework.security.provisioning.UserDetailsManager;
+//import org.springframework.security.web.SecurityFilterChain;
+//
+//import javax.sql.DataSource;
+//import java.security.KeyPair;
+//import java.security.KeyPairGenerator;
+//import java.security.interfaces.RSAPublicKey;
+//import java.util.UUID;
+//
+//@Configuration
+//public class SecurityConfig {
+//
+//    // ----------- Authorization Server Security Filter Chain -----------
+//    @Bean
+//    public SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder) throws Exception {
+//        // Configure endpoints for OAuth2 Authorization Server
+//        http.securityMatcher("/oauth2/**") // secure only AS endpoints
+//                .authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated())
+//                .csrf(csrf -> csrf.ignoringRequestMatchers("/oauth2/**"))
+//                .formLogin(Customizer.withDefaults());
+//
+//        return http.build();
+//    }
+//
+//    // ----------- Application / Default Security Filter Chain -----------
+//    @Bean
+//    public SecurityFilterChain applicationSecurityFilterChain(HttpSecurity http) throws Exception {
+//        http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+//                .formLogin(Customizer.withDefaults());
+//        return http.build();
+//    }
+//
+//    // ----------- Password Encoder -----------
+//    @Bean
+//    public PasswordEncoder passwordEncoder() {
+//        return new BCryptPasswordEncoder();
+//    }
+//
+//    // ----------- UserDetailsManager for users table -----------
+//    @Bean
+//    public UserDetailsManager users(DataSource dataSource, PasswordEncoder passwordEncoder) {
+//        JdbcUserDetailsManager users = new JdbcUserDetailsManager(dataSource);
+//        if (!users.userExists("user")) {
+//            users.createUser(User.withUsername("user")
+//                    .password(passwordEncoder.encode("password"))
+//                    .roles("USER")
+//                    .build());
+//        }
+//        return users;
+//    }
+//
+//    // ----------- Registered Clients Repository -----------
+//    @Bean
+//    public RegisteredClientRepository registeredClientRepository(DataSource dataSource, PasswordEncoder passwordEncoder) {
+//        JdbcOperations jdbcOperations = new JdbcTemplate(dataSource);
+//        JdbcRegisteredClientRepository repository = new JdbcRegisteredClientRepository(jdbcOperations);
+//
+//        if (repository.findByClientId("demo-client") == null) {
+//            var client = org.springframework.security.oauth2.server.authorization.client.RegisteredClient.withId(UUID.randomUUID().toString())
+//                    .clientId("demo-client")
+//                    .clientSecret(passwordEncoder.encode("secret"))
+//                    .scope("read")
+//                    .scope("write")
+//                    .authorizationGrantType(org.springframework.security.oauth2.core.AuthorizationGrantType.AUTHORIZATION_CODE)
+//                    .authorizationGrantType(org.springframework.security.oauth2.core.AuthorizationGrantType.REFRESH_TOKEN)
+//                    .authorizationGrantType(org.springframework.security.oauth2.core.AuthorizationGrantType.CLIENT_CREDENTIALS)
+//                    .redirectUri("http://127.0.0.1:8080/login/oauth2/code/demo-client")
+//                    .build();
+//            repository.save(client);
+//        }
+//        return repository;
+//    }
+//
+//    // ----------- Authorization Service -----------
+//    @Bean
+//    public OAuth2AuthorizationService authorizationService(DataSource dataSource, RegisteredClientRepository registeredClientRepository) {
+//        JdbcOperations jdbcOperations = new JdbcTemplate(dataSource);
+//        return new JdbcOAuth2AuthorizationService(jdbcOperations, registeredClientRepository);
+//    }
+//
+//    // ----------- Authorization Server Settings -----------
+//    @Bean
+//    public AuthorizationServerSettings authorizationServerSettings() {
+//        return AuthorizationServerSettings.builder()
+//                .issuer("http://localhost:9000")
+//                .build();
+//    }
+//
+//    // ----------- JWK Source for signing JWTs -----------
+//    @Bean
+//    public JWKSource<SecurityContext> jwkSource() {
+//        KeyPair keyPair = generateRsaKey();
+//        RSAKey rsaKey = new RSAKey.Builder((RSAPublicKey) keyPair.getPublic())
+//                .privateKey(keyPair.getPrivate())
+//                .keyID(UUID.randomUUID().toString())
+//                .build();
+//        return new ImmutableJWKSet<>(new JWKSet(rsaKey));
+//    }
+//
+//    // ----------- JwtDecoder -----------
+//    @Bean
+//    public JwtDecoder jwtDecoder(JWKSource<SecurityContext> jwkSource) {
+//        return org.springframework.security.oauth2.server.authorization.config.annotation.web.configuration.OAuth2AuthorizationServerConfiguration.jwtDecoder(jwkSource);
+//    }
+//
+//    // ----------- Helper: Generate RSA Key -----------
+//    private KeyPair generateRsaKey() {
+//        try {
+//            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+//            generator.initialize(2048);
+//            return generator.generateKeyPair();
+//        } catch (Exception ex) {
+//            throw new IllegalStateException(ex);
+//        }
+//    }
+//}
